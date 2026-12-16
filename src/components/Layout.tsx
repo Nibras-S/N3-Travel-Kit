@@ -36,22 +36,24 @@ const Layout = ({
           zIndex: 9000,
           borderBottom: withBottomBorder ? "1px solid #dee2e6" : undefined,
         }}
-        py="sm"
-        px="lg"
+        py={{ base: "xs", sm: "sm" }}
+        px={{ base: "sm", sm: "lg" }}
         radius={0}
       >
-        <Group justify="space-between" align="center">
-          <Group gap="md">
+        <Group justify="space-between" align="center" wrap="nowrap" gap="xs">
+          <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
             <ActionIcon
               variant="subtle"
               color="gray"
               size="lg"
               onClick={handleHome}
               title="Back to Dashboard"
+              style={{ flexShrink: 0 }}
             >
               <ChevronLeft size={18} />
             </ActionIcon>
             <Box
+              visibleFrom="sm"
               style={{
                 width: 1,
                 height: 24,
@@ -59,19 +61,34 @@ const Layout = ({
               }}
             />
             <Image
+              visibleFrom="sm"
               src="/N3TravelKit.png"
               alt="N3 TravelKit Logo"
               w={95}
               style={{ cursor: "pointer" }}
               onClick={handleHome}
             />
+            <Title
+              order={5}
+              hiddenFrom="sm"
+              c="gray.8"
+              fz="sm"
+              style={{
+                letterSpacing: -0.2,
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {title}
+            </Title>
           </Group>
 
-          <Title order={5} c="gray.8" style={{ letterSpacing: -0.2 }}>
+          <Title order={5} visibleFrom="sm" c="gray.8" style={{ letterSpacing: -0.2 }}>
             {title}
           </Title>
 
-          <Group gap="sm">
+          <Group gap="sm" wrap="nowrap" style={{ flexShrink: 0 }}>
             {actions}
           </Group>
         </Group>
