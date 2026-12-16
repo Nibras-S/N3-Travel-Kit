@@ -1819,7 +1819,7 @@ const FlightPosterGenerator = () => {
             <Box p="md" className={classes.previewContent}>
               <ScaledPosterPreview
                 width={800}
-                scale={0.62}
+                scale={0.72}
               >
                 {isSingleCard
                   ? renderSingleInstagramPost(cards[0])
