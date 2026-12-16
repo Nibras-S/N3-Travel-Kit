@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Button, Paper, SimpleGrid, ScrollArea } from "@mantine/core";
 import { Download } from "lucide-react";
-import { toPng } from "html-to-image";
+import { downloadPosterPng } from "../../utils/downloadPoster";
 import Layout from "../../components/Layout";
 import { useNavigation } from "../../NavigationContext";
 import { AutoFitPosterPreview } from "../../components/AutoFitPosterPreview";
@@ -24,15 +24,7 @@ const OmanVisaPoster = () => {
   const handleDownload = async () => {
     if (!posterRef.current) return;
     try {
-      const dataUrl = await toPng(posterRef.current, {
-        quality: 1,
-        pixelRatio: 2,
-        backgroundColor: "#ffffff",
-      });
-      const link = document.createElement("a");
-      link.download = "oman-visa-poster.png";
-      link.href = dataUrl;
-      link.click();
+      await downloadPosterPng(posterRef.current, "oman-visa-poster.png", 2);
     } catch (err) {
       console.error("Failed to generate image:", err);
     }

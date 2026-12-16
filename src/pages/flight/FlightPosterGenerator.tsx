@@ -28,7 +28,7 @@ import {
   Check,
 } from "lucide-react";
 import { IconLuggage } from "@tabler/icons-react";
-import { toPng } from "html-to-image";
+import { downloadPosterPng } from "../../utils/downloadPoster";
 import Layout from "../../components/Layout";
 import { useNavigation } from "../../NavigationContext";
 import { ScaledPosterPreview } from "../../components/ScaledPosterPreview";
@@ -297,21 +297,13 @@ const FlightPosterGenerator = () => {
     try {
       await document.fonts.load("800 44px Geist");
       await document.fonts.load("900 38px Geist");
-      await document.fonts.ready;
-      const dataUrl = await toPng(posterRef.current, {
-        quality: 1,
-        pixelRatio: cards.length === 1 ? 1.35 : 3,
-        backgroundColor: "#ffffff",
-      });
-      const link = document.createElement("a");
-      link.download =
+      const filename =
         cards.length === 1
           ? `n3travelkit-flight-${(cards[0].from || "flight").toLowerCase()}-${(
               cards[0].to || "poster"
             ).toLowerCase()}.png`
           : "n3travelkit-flight-poster.png";
-      link.href = dataUrl;
-      link.click();
+      await downloadPosterPng(posterRef.current, filename, cards.length === 1 ? 1.35 : 3);
     } catch (err) {
       console.error("Failed to generate image:", err);
     }
