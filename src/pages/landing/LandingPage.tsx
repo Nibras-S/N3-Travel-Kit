@@ -8,6 +8,7 @@ import {
   SimpleGrid,
   Container,
   Badge,
+  Group,
   Stack,
 } from "@mantine/core";
 import { routes, type RouteConfig } from "../../routes";
@@ -334,20 +335,22 @@ const LandingPage = () => {
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "start",
-        padding: "24px 20px 48px",
+        padding: "16px 20px 40px",
       }}
     >
-      <Container size={1140} px={0} w="100%" mb="xl">
+      <Container size={1140} px={0} w="100%" mb="sm">
         <WorkspaceControls fullWidth />
       </Container>
-      <Text fw={600} mb="md">{branding.name}</Text>
-      <Badge color={access.planName === 'Pro Max' ? 'violet' : 'blue'} mb="md">{access.planName} plan</Badge>
+      <Group gap="xs" justify="center" mb="sm">
+        <Text fw={600} size="sm">{branding.name}</Text>
+        <Badge size="sm" color={access.planName === 'Pro Max' ? 'violet' : 'blue'}>{access.planName} plan</Badge>
+      </Group>
       {/* Centered Logo */}
-      <Box mb={44} style={{ display: "flex", justifyContent: "center" }}>
+      <Box mb={{ base: 24, sm: 36 }} style={{ display: "flex", justifyContent: "center" }}>
         <Image
           src="/N3TravelKit.png"
           alt="N3 TravelKit"
-          w={260}
+          w={{ base: 210, sm: 250 }}
           style={{ userSelect: "none" }}
         />
       </Box>
