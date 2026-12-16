@@ -28,7 +28,7 @@ const Layout = ({
   const handleHome = propOnNavigateHome || ctxNavigateHome;
 
   return (
-    <Box style={{ display: "flex", flexDirection: "column", height: "100vh", overflow: "hidden" }}>
+    <Box style={{ display: "flex", flexDirection: "column", height: "100dvh", overflow: "hidden" }}>
       {/* Top Navigation Bar */}
       <Paper
         style={{
