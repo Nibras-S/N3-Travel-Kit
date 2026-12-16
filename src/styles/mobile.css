@@ -1,0 +1,9 @@
+/* Prevent iOS Safari / Chrome from auto-zooming when focusing inputs smaller than 16px. */
+@media (max-width: 48em) {
+  input,
+  textarea,
+  select,
+  .mantine-Input-input {
+    font-size: 16px !important;
+  }
+}
