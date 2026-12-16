@@ -31,11 +31,12 @@ const OmanVisaPoster = () => {
   };
 
   const handleShare = async () => {
-    if (!posterRef.current) return;
+    if (!posterRef.current) return null;
     try {
-      await sharePosterPng(posterRef.current, "oman-visa-poster.png", "Oman Visa Poster", 2);
+      return await sharePosterPng(posterRef.current, "oman-visa-poster.png", "Oman Visa Poster", 2);
     } catch (err) {
       console.error("Failed to share image:", err);
+      return null;
     }
   };
 

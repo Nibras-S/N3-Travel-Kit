@@ -139,7 +139,7 @@ export async function renderPosterBlob(
     /iPhone|iPad|iPod|Safari/i.test(navigator.userAgent) &&
     !/Android/i.test(navigator.userAgent);
 
-  const effectiveRatio = isMobile ? Math.min(pixelRatio, 1.5) : pixelRatio;
+  const effectiveRatio = isMobile ? Math.min(pixelRatio, 1.25) : pixelRatio;
   const options = {
     quality: 1,
     pixelRatio: effectiveRatio,
@@ -186,17 +186,32 @@ export async function sharePosterPng(
   filename: string,
   title: string,
   pixelRatio = 2,
-): Promise<void> {
+): Promise<File | null> {
   const blob = await renderPosterBlob(node, pixelRatio);
   const file = new File([blob], filename, { type: "image/png" });
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title });
+      return null;
     } catch (err) {
-      if (err instanceof Error && err.name === "AbortError") return;
+      if (err instanceof Error && err.name === "AbortError") return null;
+      if (err instanceof Error && err.name === "NotAllowedError") {
+        // iOS Safari expires user activation if rendering took >1s; let user tap once more with the ready file.
+        return file;
+      }
       throw err;
     }
   } else {
     triggerBlobDownload(blob, filename);
+    return null;
+  }
+}
+
+export async function shareReadyFile(file: File, title: string): Promise<void> {
+  try {
+    await navigator.share({ files: [file], title });
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") return;
+    throw err;
   }
 }

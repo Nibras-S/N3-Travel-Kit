@@ -311,11 +311,11 @@ const FlightPosterGenerator = () => {
   };
 
   const handleShare = async () => {
-    if (!posterRef.current) return;
+    if (!posterRef.current) return null;
     try {
       await document.fonts.load("800 44px Geist");
       await document.fonts.load("900 38px Geist");
-      await sharePosterPng(
+      return await sharePosterPng(
         posterRef.current,
         getPosterFilename(),
         "Flight Rate Poster",
@@ -323,6 +323,7 @@ const FlightPosterGenerator = () => {
       );
     } catch (err) {
       console.error("Failed to share image:", err);
+      return null;
     }
   };
 
