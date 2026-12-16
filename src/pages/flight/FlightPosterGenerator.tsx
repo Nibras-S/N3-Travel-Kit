@@ -21,14 +21,14 @@ import {
 import {
   Plus,
   Trash2,
-  Download,
   Upload,
   LayoutGrid,
   List,
   Check,
 } from "lucide-react";
 import { IconLuggage } from "@tabler/icons-react";
-import { downloadPosterPng } from "../../utils/downloadPoster";
+import { downloadPosterPng, sharePosterPng } from "../../utils/downloadPoster";
+import { PosterActions } from "../../components/PosterActions";
 import Layout from "../../components/Layout";
 import { useNavigation } from "../../NavigationContext";
 import { ScaledPosterPreview } from "../../components/ScaledPosterPreview";
@@ -292,20 +292,37 @@ const FlightPosterGenerator = () => {
     }
   };
 
+  const getPosterFilename = () =>
+    cards.length === 1
+      ? `n3travelkit-flight-${(cards[0].from || "flight").toLowerCase()}-${(
+          cards[0].to || "poster"
+        ).toLowerCase()}.png`
+      : "n3travelkit-flight-poster.png";
+
   const handleDownload = async () => {
     if (!posterRef.current) return;
     try {
       await document.fonts.load("800 44px Geist");
       await document.fonts.load("900 38px Geist");
-      const filename =
-        cards.length === 1
-          ? `n3travelkit-flight-${(cards[0].from || "flight").toLowerCase()}-${(
-              cards[0].to || "poster"
-            ).toLowerCase()}.png`
-          : "n3travelkit-flight-poster.png";
-      await downloadPosterPng(posterRef.current, filename, cards.length === 1 ? 1.35 : 3);
+      await downloadPosterPng(posterRef.current, getPosterFilename(), cards.length === 1 ? 1.35 : 3);
     } catch (err) {
       console.error("Failed to generate image:", err);
+    }
+  };
+
+  const handleShare = async () => {
+    if (!posterRef.current) return;
+    try {
+      await document.fonts.load("800 44px Geist");
+      await document.fonts.load("900 38px Geist");
+      await sharePosterPng(
+        posterRef.current,
+        getPosterFilename(),
+        "Flight Rate Poster",
+        cards.length === 1 ? 1.35 : 3,
+      );
+    } catch (err) {
+      console.error("Failed to share image:", err);
     }
   };
 
@@ -1405,17 +1422,7 @@ const FlightPosterGenerator = () => {
     <Layout
       title="Flight Rate Poster"
       onNavigateHome={navigateHome}
-      actions={
-        <Button
-          radius="md"
-          leftSection={<Download size={16} />}
-          onClick={handleDownload}
-          color="green"
-          size="sm"
-        >
-          Download Image
-        </Button>
-      }
+      actions={<PosterActions onDownload={handleDownload} onShare={handleShare} />}
     >
       <Box className={classes.workspaceWrapper}>
       <Box className={classes.mobileViewTabs}>

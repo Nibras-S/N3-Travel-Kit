@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { Button, Paper, SimpleGrid, ScrollArea } from "@mantine/core";
-import { Download } from "lucide-react";
-import { downloadPosterPng } from "../../utils/downloadPoster";
+import { Paper, SimpleGrid, ScrollArea } from "@mantine/core";
+import { downloadPosterPng, sharePosterPng } from "../../utils/downloadPoster";
+import { PosterActions } from "../../components/PosterActions";
 import Layout from "../../components/Layout";
 import { useNavigation } from "../../NavigationContext";
 import { AutoFitPosterPreview } from "../../components/AutoFitPosterPreview";
@@ -27,6 +27,15 @@ const SaudiVisaPoster = () => {
       await downloadPosterPng(posterRef.current, "saudi-visa-poster.png", 2);
     } catch (err) {
       console.error("Failed to generate image:", err);
+    }
+  };
+
+  const handleShare = async () => {
+    if (!posterRef.current) return;
+    try {
+      await sharePosterPng(posterRef.current, "saudi-visa-poster.png", "Saudi Visa Poster", 2);
+    } catch (err) {
+      console.error("Failed to share image:", err);
     }
   };
 
@@ -101,17 +110,7 @@ const SaudiVisaPoster = () => {
     <Layout
       title="Saudi Visa Poster"
       onNavigateHome={navigateHome}
-      actions={
-        <Button
-          radius="md"
-          leftSection={<Download size={16} />}
-          onClick={handleDownload}
-          color="green"
-          size="sm"
-        >
-          Download Image
-        </Button>
-      }
+      actions={<PosterActions onDownload={handleDownload} onShare={handleShare} />}
     >
       <SimpleGrid
         cols={{ base: 1, sm: 1, lg: 2 }}

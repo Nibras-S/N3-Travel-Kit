@@ -83,11 +83,22 @@ async function renderWebKitBlob(
   });
 }
 
-export async function downloadPosterPng(
+function triggerBlobDownload(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.download = filename;
+  link.href = url;
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+export async function renderPosterBlob(
   node: HTMLElement,
-  filename: string,
   pixelRatio = 2,
-): Promise<void> {
+): Promise<Blob> {
   await document.fonts.ready;
   await waitForImages(node);
 
@@ -113,14 +124,50 @@ export async function downloadPosterPng(
   if (!blob) {
     throw new Error("Unable to render poster image.");
   }
+  return blob;
+}
 
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.download = filename;
-  link.href = url;
-  link.style.display = "none";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+export async function downloadPosterPng(
+  node: HTMLElement,
+  filename: string,
+  pixelRatio = 2,
+): Promise<void> {
+  const blob = await renderPosterBlob(node, pixelRatio);
+  triggerBlobDownload(blob, filename);
+}
+
+export function canSharePosterFiles(): boolean {
+  if (
+    typeof navigator === "undefined" ||
+    typeof navigator.share !== "function" ||
+    typeof navigator.canShare !== "function"
+  ) {
+    return false;
+  }
+  try {
+    const probe = new File([""], "poster.png", { type: "image/png" });
+    return navigator.canShare({ files: [probe] });
+  } catch {
+    return false;
+  }
+}
+
+export async function sharePosterPng(
+  node: HTMLElement,
+  filename: string,
+  title: string,
+  pixelRatio = 2,
+): Promise<void> {
+  const blob = await renderPosterBlob(node, pixelRatio);
+  const file = new File([blob], filename, { type: "image/png" });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title });
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") return;
+      throw err;
+    }
+  } else {
+    triggerBlobDownload(blob, filename);
+  }
 }
