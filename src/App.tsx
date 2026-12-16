@@ -1,5 +1,6 @@
 import { useState, useEffect, Suspense } from "react";
 import { LoadingOverlay } from "@mantine/core";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import LandingPage from "./pages/landing/LandingPage";
 import { NavigationContext } from "./NavigationContext";
 import TenantSettings from "./tenant/TenantSettings";
@@ -54,15 +55,17 @@ const App = () => {
 
   return (
     <NavigationContext.Provider value={{ navigateHome, navigate }}>
-      <Suspense fallback={<LoadingOverlay visible />}>
-        {currentPath === "settings" ? <TenantSettings /> : currentPath === "" || currentPath === "/" ? (
-          <LandingPage />
-        ) : matchedRoute && !access.allowedTools?.includes(matchedRoute.id) ? (
-          <PlanUpgrade tool={matchedRoute.label} onClose={navigateHome} page />
-        ) : PageComponent ? (
-          <PageComponent key={`${tenantId}:${matchedRoute.path}:${revision}`} />
-        ) : null}
-      </Suspense>
+      <ErrorBoundary>
+        <Suspense fallback={<LoadingOverlay visible />}>
+          {currentPath === "settings" ? <TenantSettings /> : currentPath === "" || currentPath === "/" ? (
+            <LandingPage />
+          ) : matchedRoute && !access.allowedTools?.includes(matchedRoute.id) ? (
+            <PlanUpgrade tool={matchedRoute.label} onClose={navigateHome} page />
+          ) : PageComponent ? (
+            <PageComponent key={`${tenantId}:${matchedRoute.path}:${revision}`} />
+          ) : null}
+        </Suspense>
+      </ErrorBoundary>
       {lockedTool && <PlanUpgrade tool={lockedTool} onClose={() => setLockedTool('')} />}
     </NavigationContext.Provider>
   );
