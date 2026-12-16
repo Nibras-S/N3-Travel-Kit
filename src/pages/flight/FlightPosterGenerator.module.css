@@ -349,7 +349,15 @@
     height: 88px;
   }
 
-  .workspace[data-mobile-view='edit'] .preview,
+  .workspace[data-mobile-view='edit'] .preview {
+    position: fixed;
+    left: -99999px;
+    top: 0;
+    width: 100%;
+    opacity: 0;
+    pointer-events: none;
+  }
+
   .workspace[data-mobile-view='preview'] .editor {
     display: none;
   }

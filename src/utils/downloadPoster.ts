@@ -65,6 +65,9 @@ async function renderWebKitBlob(
 
   const width = node.offsetWidth;
   const height = node.offsetHeight;
+  if (!width || !height) {
+    throw new Error("Poster preview is not ready yet.");
+  }
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(width * options.pixelRatio);
   canvas.height = Math.round(height * options.pixelRatio);
