@@ -4,12 +4,12 @@ import {
   Alert,
   Button,
   Center,
-  Divider,
   Group,
   Image,
   Loader,
   Paper,
   PasswordInput,
+  SegmentedControl,
   Stack,
   Text,
   TextInput,
@@ -88,9 +88,9 @@ function TestSignInCard({ onSignedIn }: { onSignedIn: (session: TestAuthSession)
     <Paper withBorder radius="md" p="lg" w={380} maw="92vw">
       <form onSubmit={(e) => { e.preventDefault(); void handleSubmit(); }}>
         <Stack gap="sm">
-          <Title order={4}>Test User Sign In</Title>
+          <Title order={4}>Demo User Sign In</Title>
           <Text size="xs" c="dimmed">
-            Use the local test account while developing without Clerk.
+            Sign in with the demo credentials to preview N3 TravelKit.
           </Text>
           {error && <Alert color="red">{error}</Alert>}
           <TextInput
@@ -106,10 +106,10 @@ function TestSignInCard({ onSignedIn }: { onSignedIn: (session: TestAuthSession)
             required
             value={password}
             onChange={(e) => setPassword(e.currentTarget.value)}
-            placeholder="Enter test password"
+            placeholder="Enter password"
           />
           <Button type="submit" loading={busy} fullWidth>
-            Sign in as Test User
+            Sign in
           </Button>
         </Stack>
       </form>
@@ -126,6 +126,7 @@ function ClerkAuthBridge({
 }) {
   const { isLoaded, isSignedIn, userId, orgId, orgRole, getToken } = useAuth();
   const { organization } = useOrganization();
+  const [authMode, setAuthMode] = useState<'demo' | 'other'>('demo');
 
   return (
     <AppAuthContext.Provider
@@ -144,15 +145,29 @@ function ClerkAuthBridge({
         <Center mih="100vh"><Loader /></Center>
       ) : !isSignedIn ? (
         <Center mih="100vh">
-          <Stack align="center" p="xl" gap="lg">
+          <Stack align="center" p="xl" gap="md">
             <Image src="/N3TravelKit.png" alt="N3 Travel Kit" w={180} />
-            {TEST_AUTH_ENABLED && (
+            {TEST_AUTH_ENABLED ? (
               <>
-                <TestSignInCard onSignedIn={onTestSignedIn} />
-                <Divider label="or continue with Clerk" labelPosition="center" w="100%" />
+                <SegmentedControl
+                  value={authMode}
+                  onChange={(value) => setAuthMode(value as 'demo' | 'other')}
+                  data={[
+                    { label: 'Demo User', value: 'demo' },
+                    { label: 'Other Account', value: 'other' },
+                  ]}
+                  w={380}
+                  maw="92vw"
+                />
+                {authMode === 'demo' ? (
+                  <TestSignInCard onSignedIn={onTestSignedIn} />
+                ) : (
+                  <SignIn routing="hash" />
+                )}
               </>
+            ) : (
+              <SignIn routing="hash" />
             )}
-            <SignIn routing="hash" />
           </Stack>
         </Center>
       ) : (
