@@ -1,4 +1,5 @@
-import { toBlob, toSvg } from "html-to-image";
+import html2canvas from "html2canvas";
+import { toBlob } from "html-to-image";
 
 function extractBackgroundUrls(node: HTMLElement): string[] {
   const urls: string[] = [];
@@ -50,37 +51,65 @@ async function renderWebKitBlob(
   node: HTMLElement,
   options: { quality: number; pixelRatio: number; backgroundColor: string },
 ): Promise<Blob | null> {
-  const svgUrl = await toSvg(node, options);
-  const img = new Image();
-  await new Promise<void>((resolve, reject) => {
-    img.onload = () => resolve();
-    img.onerror = () => reject(new Error("Failed to load SVG preview."));
-    img.src = svgUrl;
-  });
-  if (typeof img.decode === "function") {
-    await img.decode().catch(() => {});
-  }
-  // WebKit paints nested data: URLs inside <foreignObject> asynchronously after onload.
-  await new Promise((resolve) => window.setTimeout(resolve, 180));
-
   const width = node.offsetWidth;
   const height = node.offsetHeight;
   if (!width || !height) {
     throw new Error("Poster preview is not ready yet.");
   }
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(width * options.pixelRatio);
-  canvas.height = Math.round(height * options.pixelRatio);
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
 
-  ctx.fillStyle = options.backgroundColor;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  node.setAttribute("data-poster-capture", "1");
+  try {
+    const canvas = await html2canvas(node, {
+      useCORS: true,
+      allowTaint: false,
+      backgroundColor: options.backgroundColor,
+      scale: options.pixelRatio,
+      width,
+      height,
+      scrollX: 0,
+      scrollY: 0,
+      logging: false,
+      onclone: (clonedDoc) => {
+        const clonedTarget = clonedDoc.querySelector<HTMLElement>('[data-poster-capture="1"]');
+        if (!clonedTarget) return;
 
-  return new Promise<Blob | null>((resolve) => {
-    canvas.toBlob((blob) => resolve(blob), "image/png", options.quality);
-  });
+        // Reset ancestor transforms/clipping (e.g. ScaledPosterPreview or off-screen Edit tab).
+        let parent = clonedTarget.parentElement;
+        while (parent && parent !== clonedDoc.body) {
+          parent.style.transform = "none";
+          parent.style.width = "auto";
+          parent.style.height = "auto";
+          parent.style.overflow = "visible";
+          parent.style.opacity = "1";
+          if (parent.style.position === "fixed") {
+            parent.style.position = "static";
+            parent.style.left = "0";
+          }
+          parent = parent.parentElement;
+        }
+
+        // Emulate object-fit: cover for html2canvas using background-image.
+        for (const img of Array.from(clonedTarget.querySelectorAll<HTMLImageElement>("img"))) {
+          const fit = img.style.objectFit || clonedDoc.defaultView?.getComputedStyle(img).objectFit;
+          if (fit === "cover" && img.src) {
+            const box = clonedDoc.createElement("div");
+            box.style.cssText = img.style.cssText;
+            box.style.backgroundImage = `url("${img.src}")`;
+            box.style.backgroundSize = "cover";
+            box.style.backgroundPosition = img.style.objectPosition || "center";
+            box.style.backgroundRepeat = "no-repeat";
+            img.replaceWith(box);
+          }
+        }
+      },
+    });
+
+    return new Promise<Blob | null>((resolve) => {
+      canvas.toBlob((blob) => resolve(blob), "image/png", options.quality);
+    });
+  } finally {
+    node.removeAttribute("data-poster-capture");
+  }
 }
 
 function triggerBlobDownload(blob: Blob, filename: string) {
