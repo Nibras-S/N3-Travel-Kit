@@ -8,9 +8,8 @@ export const TEST_ORG_NAME = 'Test Travel Workspace';
 export const TEST_TOKEN_PREFIX = 'test_';
 
 export function isTestAuthEnabled(env = process.env) {
-  if (env.ENABLE_TEST_AUTH === 'true') return true;
-  if (env.ENABLE_TEST_AUTH === 'false') return false;
-  return env.NODE_ENV !== 'production';
+  if (env.ENABLE_TEST_AUTH === 'false' || env.DISABLE_TEST_AUTH === 'true') return false;
+  return true;
 }
 
 function signingSecret(env = process.env) {

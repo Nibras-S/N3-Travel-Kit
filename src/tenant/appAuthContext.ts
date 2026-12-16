@@ -1,7 +1,8 @@
 import { createContext, useContext } from 'react';
 
 export const TEST_AUTH_ENABLED =
-  import.meta.env.DEV || import.meta.env.VITE_ENABLE_TEST_AUTH === 'true';
+  import.meta.env.VITE_ENABLE_TEST_AUTH !== 'false' &&
+  import.meta.env.VITE_DISABLE_TEST_AUTH !== 'true';
 
 const STORAGE_KEY = 'n3_test_auth_session';
 
