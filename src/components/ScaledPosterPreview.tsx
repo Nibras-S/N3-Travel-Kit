@@ -12,40 +12,63 @@ export const ScaledPosterPreview = ({
   width = 800,
   scale = 0.72,
 }: ScaledPosterPreviewProps) => {
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const [contentHeight, setContentHeight] = useState<number>(0);
+  const [availableWidth, setAvailableWidth] = useState<number>(0);
 
   useEffect(() => {
-    if (!innerRef.current) return;
+    const inner = innerRef.current;
+    const wrapper = wrapperRef.current;
+    if (!inner && !wrapper) return;
+
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        if (entry.contentRect.height > 0) {
+        if (entry.target === inner && entry.contentRect.height > 0) {
           setContentHeight(entry.contentRect.height);
+        }
+        if (entry.target === wrapper && entry.contentRect.width > 0) {
+          setAvailableWidth(entry.contentRect.width);
         }
       }
     });
-    observer.observe(innerRef.current);
+
+    if (inner) observer.observe(inner);
+    if (wrapper) observer.observe(wrapper);
     return () => observer.disconnect();
   }, []);
 
+  const effectiveScale =
+    availableWidth > 0 ? Math.min(scale, availableWidth / width) : scale;
+
   return (
     <Box
+      ref={wrapperRef}
       style={{
-        width: width * scale,
-        height: contentHeight > 0 ? contentHeight * scale : "auto",
-        overflow: "hidden",
-        position: "relative",
+        width: "100%",
+        display: "flex",
+        justifyContent: "center",
       }}
     >
       <Box
-        ref={innerRef}
         style={{
-          width,
-          transform: `scale(${scale})`,
-          transformOrigin: "top left",
+          width: width * effectiveScale,
+          height: contentHeight > 0 ? contentHeight * effectiveScale : "auto",
+          overflow: "hidden",
+          position: "relative",
+          flexShrink: 0,
         }}
       >
-        {children}
+        <Box
+          ref={innerRef}
+          style={{
+            width,
+            transform: `scale(${effectiveScale})`,
+            transformOrigin: "top left",
+          }}
+        >
+          {children}
+        </Box>
       </Box>
     </Box>
   );
