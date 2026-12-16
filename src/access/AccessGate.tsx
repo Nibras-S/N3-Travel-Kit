@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
-import { OrganizationSwitcher, UserButton } from '@clerk/react';
 import { Alert, Button, Center, Group, Image, Loader, Stack, Text, Title } from '@mantine/core';
 import { usePlatformAccess } from './context';
+import { AppOrgSwitcher, AppUserButton } from '../tenant/appAuth';
 const PlatformAdmin = lazy(() => import('./PlatformAdmin').then((module) => ({ default: module.PlatformAdmin })));
 
 export function AccessGate({ children }: { children: ReactNode }) {
@@ -29,7 +29,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
     <Image src="/N3TravelKit.png" alt="N3 Travel Kit" w={200} />
     <Title order={2}>{message[0]}</Title><Text ta="center" c="dimmed">{message[1]}</Text><Text size="sm">{access.email}</Text>
     {error && <Alert color="red">{error}</Alert>}
-    {access.status === 'tenant_paused' && <OrganizationSwitcher hidePersonal />}
-    <Group><Button variant="light" onClick={() => void refreshAccess().catch((e: Error) => setError(e.message))}>Check approval status</Button><UserButton /></Group>
+    {access.status === 'tenant_paused' && <AppOrgSwitcher hidePersonal />}
+    <Group><Button variant="light" onClick={() => void refreshAccess().catch((e: Error) => setError(e.message))}>Check approval status</Button><AppUserButton /></Group>
   </Stack></Center>;
 }

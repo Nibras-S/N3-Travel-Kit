@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { addPlanMonths, allowedTools, normalizePlan } from '../shared/plans.mjs';
+import { TEST_USER_ID } from './testAuth.mjs';
 
 export function superadminIds(env = process.env) {
   return new Set((env.SUPERADMIN_USER_IDS || '').split(',').map((id) => id.trim()).filter(Boolean));
@@ -34,10 +35,11 @@ function publicUser(row, admins) {
   };
 }
 
-export function mountAccessRoutes(app, { database, loadUser, loadTenantIdentity, admins }) {
+export function mountAccessRoutes(app, { database, loadUser, loadTenantIdentity, admins, testAuthEnabled = false }) {
   app.get('/api/access', async (_req, res) => {
     const { userId, orgId } = res.locals.auth;
     const sql = database();
+    const isLocalTestUser = testAuthEnabled && userId === TEST_USER_ID;
     let rows = await sql`SELECT * FROM platform_users WHERE clerk_user_id = ${userId}`;
     if (!rows[0]) {
       // Resolve identity from Clerk on the server; never accept an email or role
@@ -46,8 +48,9 @@ export function mountAccessRoutes(app, { database, loadUser, loadTenantIdentity,
       const primary = user.emailAddresses.find((email) => email.id === user.primaryEmailAddressId);
       const email = primary?.emailAddress || '';
       const name = [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username || '';
-      rows = await sql`INSERT INTO platform_users (clerk_user_id, email, display_name, plan_name)
-        VALUES (${userId}, ${email}, ${name}, 'Pro') ON CONFLICT (clerk_user_id) DO UPDATE
+      const initialStatus = isLocalTestUser ? 'approved' : 'pending';
+      rows = await sql`INSERT INTO platform_users (clerk_user_id, email, display_name, status, plan_name)
+        VALUES (${userId}, ${email}, ${name}, ${initialStatus}, 'Pro') ON CONFLICT (clerk_user_id) DO UPDATE
         SET email = EXCLUDED.email, display_name = EXCLUDED.display_name RETURNING *`;
     }
     const row = rows[0];

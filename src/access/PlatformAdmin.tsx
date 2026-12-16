@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { UserButton } from '@clerk/react';
 import { Alert, Badge, Box, Button, Container, Group, Image, Loader, Paper, Select, Stack, Table, Text, TextInput, Title } from '@mantine/core';
+import { AppUserButton } from '../tenant/appAuth';
 import { usePlatformAccess } from './context';
 import { TenantAdministration } from './TenantAdministration';
 import { addPlanMonths } from '../../shared/plans.mjs';
@@ -75,7 +75,7 @@ export function PlatformAdmin() {
     finally { setLoading(false); }
   }, [request, search, offset]);
   useEffect(() => { void load(); }, [load]);
-  return <Box mih="100vh" bg="#f8fafc"><Paper p="md" withBorder radius={0}><Group justify="space-between"><Image src="/N3TravelKit.png" alt="N3 Travel Kit" w={130} /><Group><Button variant="light" onClick={() => { window.location.hash = '#/'; }}>Open travel tools</Button><UserButton /></Group></Group></Paper>
+  return <Box mih="100vh" bg="#f8fafc"><Paper p="md" withBorder radius={0}><Group justify="space-between"><Image src="/N3TravelKit.png" alt="N3 Travel Kit" w={130} /><Group><Button variant="light" onClick={() => { window.location.hash = '#/'; }}>Open travel tools</Button><AppUserButton /></Group></Group></Paper>
     <Container size="xl" py="xl"><Stack><Group justify="space-between"><div><Title order={2}>Platform administration</Title><Text c="dimmed">Approve accounts, manage plan expiry, and pause user access.</Text></div><Badge color="violet">Superadmin</Badge></Group>
       <Alert>New sign-ins require approval. Pausing a user blocks their server access immediately; open tool screens recheck access within 30 seconds. These controls manage app access, not payment collection.</Alert>
       <Alert color="violet">Pro includes Flight and Visa tools. Pro Max includes every tool, including Invoice Generator and Tour Brochure. Select a plan and click Save access; plan duration and account approval are managed separately.</Alert>

@@ -6,6 +6,19 @@ import { createObjectStorage, LOGO_BUCKET } from './storage.mjs';
 import { randomUUID } from 'node:crypto';
 import { mountAccessRoutes, requireApprovedAccess, superadminIds } from './access.mjs';
 import { brandingSchema, tenantIdentity, imageType } from './security.mjs';
+import {
+  createTestToken,
+  isTestAuthEnabled,
+  TEST_ORG_ID,
+  TEST_ORG_NAME,
+  TEST_TOKEN_PREFIX,
+  TEST_USER_EMAIL,
+  TEST_USER_ID,
+  TEST_USER_PASSWORD,
+  testClerkUser,
+  testTenantIdentity,
+  verifyTestToken,
+} from './testAuth.mjs';
 
 export function createApp({ authMiddleware = clerkMiddleware(), readAuth = getAuth, sqlClient, objectClient, loadUser = (id) => clerkClient.users.getUser(id), loadTenantIdentity = async (organizationId) => {
   const [organization, memberships] = await Promise.all([
@@ -20,26 +33,58 @@ export function createApp({ authMiddleware = clerkMiddleware(), readAuth = getAu
       identifier: membership.publicUserData?.identifier || '', role: membership.role,
     })),
   };
-}, platformAdminIds = superadminIds() } = {}) {
+}, platformAdminIds = superadminIds(), testAuthEnabled = isTestAuthEnabled() } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
-  app.use('/api', authMiddleware);
+  if (testAuthEnabled) {
+    app.post('/api/test-auth/login', express.json({ limit: '4kb' }), (req, res) => {
+      const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+      const password = typeof req.body?.password === 'string' ? req.body.password : '';
+      if (email !== TEST_USER_EMAIL || password !== TEST_USER_PASSWORD) {
+        return res.status(401).json({ error: 'Invalid test email or password.' });
+      }
+      return res.json({
+        token: createTestToken(),
+        user: {
+          userId: TEST_USER_ID,
+          orgId: TEST_ORG_ID,
+          orgName: TEST_ORG_NAME,
+          orgRole: 'org:admin',
+          email: TEST_USER_EMAIL,
+          name: 'Test User',
+        },
+      });
+    });
+  }
   app.use('/api', (req, res, next) => {
-    if (!req.headers.authorization?.startsWith('Bearer ')) return res.status(401).json({ error: 'A session token is required.' });
-    const auth = readAuth(req);
-    if (!auth.userId) return res.status(401).json({ error: 'Sign in to continue.' });
-    res.locals.auth = auth;
-    next();
+    const header = req.headers.authorization;
+    if (!header?.startsWith('Bearer ')) return res.status(401).json({ error: 'A session token is required.' });
+    const token = header.slice('Bearer '.length);
+    if (testAuthEnabled && token.startsWith(TEST_TOKEN_PREFIX)) {
+      const testAuth = verifyTestToken(token);
+      if (!testAuth) return res.status(401).json({ error: 'Sign in to continue.' });
+      res.locals.auth = testAuth;
+      return next();
+    }
+    return authMiddleware(req, res, (err) => {
+      if (err) return next(err);
+      const auth = readAuth(req);
+      if (!auth.userId) return res.status(401).json({ error: 'Sign in to continue.' });
+      res.locals.auth = auth;
+      return next();
+    });
   });
   const database = () => {
     if (sqlClient) return sqlClient;
     if (!process.env.DATABASE_URL) throw new Error('Database is not configured.');
     return neon(process.env.DATABASE_URL);
   };
+  const resolveUser = (id) => (testAuthEnabled && id === TEST_USER_ID ? Promise.resolve(testClerkUser()) : loadUser(id));
+  const resolveTenantIdentity = (id) => (testAuthEnabled && id === TEST_ORG_ID ? Promise.resolve(testTenantIdentity()) : loadTenantIdentity(id));
   app.use('/api/platform', express.json({ limit: '16kb' }));
-  mountAccessRoutes(app, { database, loadUser, loadTenantIdentity, admins: platformAdminIds });
+  mountAccessRoutes(app, { database, loadUser: resolveUser, loadTenantIdentity: resolveTenantIdentity, admins: platformAdminIds, testAuthEnabled });
   // Approval and expiry are checked from the database on every tenant API call.
   app.use('/api', requireApprovedAccess(database, platformAdminIds));
   app.use('/api', (req, res, next) => {

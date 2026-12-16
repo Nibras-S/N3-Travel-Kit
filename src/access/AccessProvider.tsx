@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { useAuth, UserButton } from '@clerk/react';
 import { Alert, Button, Center, Loader, Stack, Title } from '@mantine/core';
 import { PlatformAccessContext, type PlatformAccess } from './context';
+import { AppUserButton } from '../tenant/appAuth';
+import { useAppAuth } from '../tenant/appAuthContext';
 
 export function AccessProvider({ children }: { children: ReactNode }) {
-  const { getToken } = useAuth();
+  const { getToken } = useAppAuth();
   const [access, setAccess] = useState<PlatformAccess | null>(null);
   const [error, setError] = useState('');
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
@@ -34,7 +35,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     window.addEventListener('focus', refresh);
     return () => { window.clearInterval(timer); window.removeEventListener('focus', refresh); };
   }, [refreshAccess]);
-  if (error) return <Center mih="100vh"><Stack maw={480} p="xl"><Title order={2}>Unable to verify access</Title><Alert color="red">{error}</Alert><Button onClick={() => void refreshAccess().catch((e: Error) => setError(e.message))}>Try again</Button><UserButton /></Stack></Center>;
+  if (error) return <Center mih="100vh"><Stack maw={480} p="xl"><Title order={2}>Unable to verify access</Title><Alert color="red">{error}</Alert><Button onClick={() => void refreshAccess().catch((e: Error) => setError(e.message))}>Try again</Button><AppUserButton /></Stack></Center>;
   if (!access) return <Center mih="100vh"><Loader /></Center>;
   return <PlatformAccessContext.Provider value={{ access, request, refreshAccess }}>{children}</PlatformAccessContext.Provider>;
 }
