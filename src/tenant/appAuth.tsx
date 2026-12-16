@@ -22,9 +22,9 @@ export function AppOrgSwitcher(props: {
   afterSelectOrganizationUrl?: string;
   afterCreateOrganizationUrl?: string;
 }) {
-  const { isTestSession, orgName } = useAppAuth();
+  const { isTestSession } = useAppAuth();
   if (isTestSession) {
-    return orgName ? <Badge variant="outline" color="blue" size="sm">{orgName}</Badge> : null;
+    return null;
   }
   return <OrganizationSwitcher {...props} />;
 }
