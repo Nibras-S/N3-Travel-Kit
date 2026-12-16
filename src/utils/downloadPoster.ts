@@ -1,4 +1,4 @@
-import { toPng } from "html-to-image";
+import { toBlob, toPng } from "html-to-image";
 
 async function waitForImages(node: HTMLElement): Promise<void> {
   const images = Array.from(node.querySelectorAll("img"));
@@ -26,25 +26,39 @@ export async function downloadPosterPng(
   await document.fonts.ready;
   await waitForImages(node);
 
-  const options = {
-    quality: 1,
-    pixelRatio,
-    backgroundColor: "#ffffff",
-  };
-
-  // WebKit/iOS Safari often omits <img> inside SVG <foreignObject> on the first pass.
+  const isMobile =
+    typeof navigator !== "undefined" &&
+    /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
   const isWebKit =
     typeof navigator !== "undefined" &&
     /iPhone|iPad|iPod|Safari/i.test(navigator.userAgent) &&
     !/Android/i.test(navigator.userAgent);
 
+  const effectiveRatio = isMobile ? Math.min(pixelRatio, 1.5) : pixelRatio;
+  const options = {
+    quality: 1,
+    pixelRatio: effectiveRatio,
+    backgroundColor: "#ffffff",
+  };
+
+  // WebKit/iOS Safari often omits <img> inside SVG <foreignObject> on the first pass.
+  // A tiny low-res warm-up pass primes the resource cache without exceeding iOS memory/gesture limits.
   if (isWebKit) {
-    await toPng(node, options).catch(() => {});
+    await toPng(node, { ...options, pixelRatio: 0.25 }).catch(() => {});
   }
 
-  const dataUrl = await toPng(node, options);
+  const blob = await toBlob(node, options);
+  if (!blob) {
+    throw new Error("Unable to render poster image.");
+  }
+
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.download = filename;
-  link.href = dataUrl;
+  link.href = url;
+  link.style.display = "none";
+  document.body.appendChild(link);
   link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
