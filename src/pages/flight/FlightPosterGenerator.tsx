@@ -1645,7 +1645,7 @@ const FlightPosterGenerator = () => {
                         placeholder="Choose an airline"
                         data={LOGO_OPTIONS}
                         value={card.logoType}
-                        searchable
+                        inputMode="none"
                         allowDeselect={false}
                         onChange={(val) => {
                           updateCard(card.id, "logoType", val);
