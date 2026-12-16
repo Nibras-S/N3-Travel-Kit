@@ -1484,7 +1484,7 @@ const FlightPosterGenerator = () => {
                             aria-pressed={isSelected}
                             onClick={() => setSingleBgImage(preset.url)}
                           >
-                            <img src={preset.url} alt="" className={classes.backgroundImage} />
+                            <img src={preset.url} crossOrigin="anonymous" alt="" className={classes.backgroundImage} />
                             {isSelected && (
                               <span className={classes.selectionMark} aria-hidden="true">
                                 <Check size={14} strokeWidth={3} />
