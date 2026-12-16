@@ -5,8 +5,17 @@ import { AppUserButton } from '../tenant/appAuth';
 import { useAppAuth } from '../tenant/appAuthContext';
 
 export function AccessProvider({ children }: { children: ReactNode }) {
-  const { getToken } = useAppAuth();
-  const [access, setAccess] = useState<PlatformAccess | null>(null);
+  const { getToken, userId, orgId } = useAppAuth();
+  const cacheKey = userId ? `n3_platform_access:${userId}:${orgId || ''}` : '';
+  const [access, setAccess] = useState<PlatformAccess | null>(() => {
+    if (!cacheKey) return null;
+    try {
+      const raw = window.localStorage.getItem(cacheKey);
+      return raw ? (JSON.parse(raw) as PlatformAccess) : null;
+    } catch {
+      return null;
+    }
+  });
   const [error, setError] = useState('');
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
     const token = await getToken();
@@ -26,10 +35,24 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   const refreshAccess = useCallback(async () => {
     const result = await (await request('/access')).json() as PlatformAccess;
     setAccess(result);
+    if (cacheKey) {
+      try {
+        window.localStorage.setItem(cacheKey, JSON.stringify(result));
+      } catch {
+        // Ignore storage quota errors.
+      }
+    }
     setError('');
-  }, [request]);
+  }, [request, cacheKey]);
   useEffect(() => {
-    const refresh = () => { void refreshAccess().catch((e: Error) => setError(e.message)); };
+    const refresh = () => {
+      void refreshAccess().catch((e: Error) => {
+        setAccess((current) => {
+          if (!current) setError(e.message);
+          return current;
+        });
+      });
+    };
     refresh();
     const timer = window.setInterval(refresh, 30_000);
     window.addEventListener('focus', refresh);
