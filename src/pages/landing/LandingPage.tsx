@@ -318,6 +318,11 @@ const LandingPage = () => {
   const { branding } = useTenant();
   const { navigate } = useNavigation();
   const { access } = usePlatformAccess();
+  const allowedSet = new Set(access.allowedTools || []);
+  const orderedRoutes = [
+    ...routes.filter((route) => allowedSet.has(route.id)),
+    ...routes.filter((route) => !allowedSet.has(route.id)),
+  ];
 
   return (
     <Box
@@ -329,10 +334,12 @@ const LandingPage = () => {
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "start",
-        padding: "48px 24px",
+        padding: "24px 20px 48px",
       }}
     >
-      <Box mb="xl"><WorkspaceControls /></Box>
+      <Container size={1140} px={0} w="100%" mb="xl">
+        <WorkspaceControls fullWidth />
+      </Container>
       <Text fw={600} mb="md">{branding.name}</Text>
       <Badge color={access.planName === 'Pro Max' ? 'violet' : 'blue'} mb="md">{access.planName} plan</Badge>
       {/* Centered Logo */}
@@ -351,7 +358,7 @@ const LandingPage = () => {
           cols={{ base: 1, xs: 2, sm: 2, md: 4 }}
           spacing={20}
         >
-          {routes.map((route) => (
+          {orderedRoutes.map((route) => (
             <Box
               component="button"
               type="button"
