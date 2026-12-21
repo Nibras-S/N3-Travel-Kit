@@ -152,7 +152,79 @@ Design Rules:
 - Booking terms should have exactly 3 concise terms.
 - Use only the active business contact details provided in context. Leave missing details empty.
 
-Respond with the JSON object in markdown code block \`\`\`json ... \`\`\`.`;
+Respond with only the JSON object. Do not use markdown fences or add text outside the JSON.`;
+
+const BROCHURE_RESPONSE_SCHEMA = {
+  type: "object",
+  properties: {
+    packageTitle: { type: "string" },
+    subtitle: { type: "string" },
+    destinations: { type: "array", items: { type: "string" } },
+    tags: { type: "array", items: { type: "string" } },
+    tagline: {
+      type: "object",
+      properties: { title: { type: "string" }, subtitle: { type: "string" } },
+      required: ["title", "subtitle"],
+    },
+    days: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          dayRange: { type: "string" },
+          location: { type: "string" },
+          title: { type: "string" },
+          description: { type: "string" },
+          bullets: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: { label: { type: "string" }, text: { type: "string" } },
+              required: ["label", "text"],
+            },
+          },
+          callout: {
+            type: "object",
+            properties: { title: { type: "string" }, text: { type: "string" } },
+            required: ["title", "text"],
+          },
+          tagline: {
+            type: "object",
+            properties: { title: { type: "string" }, text: { type: "string" } },
+            required: ["title", "text"],
+          },
+          imageCaption: { type: "string" },
+        },
+        required: ["dayRange", "location", "title", "imageCaption"],
+      },
+    },
+    inclusions: { type: "array", items: { type: "string" } },
+    exclusions: { type: "array", items: { type: "string" } },
+    bookingTerms: { type: "array", items: { type: "string" } },
+    closing: {
+      type: "object",
+      properties: {
+        title: { type: "string" },
+        subtitle: { type: "string" },
+        body: { type: "string" },
+      },
+      required: ["title", "subtitle", "body"],
+    },
+    contactPhone: { type: "string" },
+    contactAddress: { type: "string" },
+    showInclusions: { type: "boolean" },
+    showClosing: { type: "boolean" },
+  },
+  required: ["packageTitle", "subtitle", "destinations", "tags", "tagline", "days"],
+};
+
+const isBrochureRequest = (
+  messages: { role: string; content: string }[],
+  currentBrochureData?: BrochureData | null,
+) => Boolean(currentBrochureData) || messages.some(
+  (message) => message.role === "user"
+    && /\b(?:brochure|tour|itinerary|trip|travel package|destination)\b/i.test(message.content),
+);
 
 export async function generateContent(
   apiKey: string,
@@ -195,7 +267,7 @@ EDITING & CORRECTION INSTRUCTIONS:
   1. Carefully apply the requested modification to the affected section.
   2. PRESERVE all other days, pages, inclusions, exclusions, and text unchanged from the current brochure.
   3. You MUST ALWAYS output the COMPLETE updated brochure JSON schema with all pages, so the entire brochure updates seamlessly in the live preview.
-  4. Never output just the single edited snippet; always return the complete brochure JSON wrapped in \`\`\`json ... \`\`\`.
+  4. Never output just the single edited snippet; always return the complete brochure JSON object without markdown fences.
 
 REMOVING / OMITTING SPECIFIC PAGES:
 - When the user asks to remove, delete, omit, or states "no need" for Inclusions / Exclusions / Terms:
@@ -204,11 +276,12 @@ REMOVING / OMITTING SPECIFIC PAGES:
 - When the user asks to remove a specific day (e.g. "remove Day 2", "no need day 4", "make it a 3-day itinerary"):
   Remove that day object from the "days" array, and re-sequence the remaining days' dayRange (e.g. Day 1, Day 2, Day 3...) cleanly.
 - When the user asks to remove or states "no need" for the closing / farewell page:
-  Set "showClosing": false, or set "closing": null.
+  Set "showClosing": false or omit the "closing" object.
 - When the user asks to restore or add back a page (e.g. "add inclusions back", "bring back closing"):
   Set "showInclusions": true (and provide 5-7 inclusions, 4-6 exclusions, 3 booking terms) or "showClosing": true.`;
   }
 
+  const expectsBrochure = isBrochureRequest(messages, currentBrochureData);
   const res = await fetch(
     `${API_BASE}/models/${model}:generateContent?key=${apiKey}`,
     {
@@ -221,6 +294,10 @@ REMOVING / OMITTING SPECIFIC PAGES:
         generationConfig: {
           temperature: 0.7,
           maxOutputTokens: 8192,
+          ...(expectsBrochure && {
+            responseMimeType: "application/json",
+            responseJsonSchema: BROCHURE_RESPONSE_SCHEMA,
+          }),
         },
       }),
     }
@@ -234,13 +311,29 @@ REMOVING / OMITTING SPECIFIC PAGES:
     );
   }
 
-  const data = await res.json();
-  const text =
-    (
-      data as {
-        candidates?: { content?: { parts?: { text?: string }[] } }[];
-      }
-    ).candidates?.[0]?.content?.parts?.[0]?.text || "";
+  const data = await res.json() as {
+    candidates?: {
+      content?: { parts?: { text?: string; thought?: boolean }[] };
+      finishReason?: string;
+    }[];
+    promptFeedback?: { blockReason?: string };
+  };
+  const candidate = data.candidates?.[0];
+  const text = candidate?.content?.parts
+    ?.filter((part) => !part.thought)
+    .map((part) => part.text || "")
+    .filter(Boolean)
+    .join("\n") || "";
+
+  if (candidate?.finishReason === "MAX_TOKENS") {
+    throw new Error("Gemini stopped before finishing the brochure. Try again or select a different model.");
+  }
+  if (candidate?.finishReason === "SAFETY" || data.promptFeedback?.blockReason) {
+    throw new Error("Gemini could not generate this brochure. Please review the request and try again.");
+  }
+  if (!text.trim()) {
+    throw new Error("Gemini returned an empty response. Please try again or select a different model.");
+  }
 
   let brochureData: BrochureData | undefined;
   try {
@@ -262,6 +355,10 @@ REMOVING / OMITTING SPECIFIC PAGES:
     }
   } catch (err) {
     console.warn("Could not parse AI response as BrochureData JSON:", err);
+  }
+
+  if (expectsBrochure && !brochureData) {
+    throw new Error("Gemini did not return a complete brochure. Click Retry or select a different model.");
   }
 
   return { text, brochureData, isEdit };

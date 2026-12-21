@@ -576,10 +576,9 @@ export const ChatPanel = ({
             content: [
               {
                 type: "text",
-                text: `❌ Error: ${err instanceof Error
+                text: `❌ ${err instanceof Error
                   ? err.message
-                  : "Failed to generate brochure"
-                  }. Please verify your API key or try another model.`,
+                  : "Failed to generate a response. Please try again."}`,
               },
             ],
           };
