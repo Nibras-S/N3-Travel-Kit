@@ -25,6 +25,7 @@ import {
   Trash2,
   AlertCircle,
   ChevronDown,
+  ClipboardList,
 } from "lucide-react";
 import {
   AssistantRuntimeProvider,
@@ -38,6 +39,10 @@ import {
 
 import type { BrochureData } from "../types";
 import {
+  DetailedTripBriefModal,
+  type DetailedTripBrief,
+} from "./DetailedTripBriefModal";
+import {
   fetchModels,
   generateContent,
   testConnection,
@@ -48,7 +53,45 @@ import {
 interface ChatPanelProps {
   currentBrochureData?: BrochureData | null;
   onBrochureGenerated: (data: BrochureData) => void;
+  onStartNewBrochure: () => void;
 }
+
+const formatDetailedTripBrief = (brief: DetailedTripBrief) => {
+  const details = [
+    ["Package title", brief.packageName],
+    ["Starting city / region", brief.startingPoint],
+    ["Destination route", brief.destinations],
+    ["Preferred start date", brief.startDate],
+    [
+      "Trip length",
+      brief.days
+        ? `${brief.days} days${brief.nights ? ` / ${brief.nights} nights` : ""}`
+        : "",
+    ],
+    [
+      "Travel party",
+      `${brief.adults || "0"} adults, ${brief.children || "0"} children${brief.childrenAges ? ` (ages ${brief.childrenAges})` : ""}`,
+    ],
+    ["Traveler profile / style", brief.travelerProfile],
+    ["Trip purpose", brief.tripPurpose],
+    ["Planning budget (private)", brief.budget],
+    ["Preferred hotel / stay", brief.hotelPreference],
+    ["Transportation preference", brief.transportation],
+    ["Interests and must-see experiences", brief.interests],
+    ["Special requirements", brief.specialRequirements],
+  ] as const;
+
+  return [
+    "Create a new tour brochure using this detailed trip brief. Start a fresh brochure from these requirements and ignore any earlier trip details in the conversation.",
+    "",
+    "TRIP BRIEF",
+    ...details
+      .filter(([, value]) => value.trim())
+      .map(([label, value]) => `${label}: ${value}`),
+    "",
+    "Use the profile, purpose, preferences, interests, and special requirements to shape a coherent itinerary and relevant brochure content. Treat the budget, party details, and special requirements as private planning context: do not expose personal details, exact traveler counts, children's ages, or budget in public brochure copy unless I explicitly ask. Do not claim confirmed availability or pricing. If an optional detail is missing, make a conservative assumption and keep it general.",
+  ].join("\n");
+};
 
 // Inject keyframe animation for the thinking dots & spinner
 const KEYFRAMES_CSS = `
@@ -274,6 +317,7 @@ const THREAD_COMPONENTS = {
 export const ChatPanel = ({
   currentBrochureData,
   onBrochureGenerated,
+  onStartNewBrochure,
 }: ChatPanelProps) => {
   const { tenantId, userId, branding } = useTenant();
   const apiKeyStorageKey = `n3travelkit:${tenantId}:${userId}:gemini_api_key`;
@@ -307,6 +351,7 @@ export const ChatPanel = ({
 
   // Settings modal state
   const [settingsOpened, setSettingsOpened] = useState(false);
+  const [briefOpened, setBriefOpened] = useState(false);
   const [tempApiKey, setTempApiKey] = useState(apiKey);
   const [testResult, setTestResult] = useState<{
     status: "idle" | "testing" | "success" | "error";
@@ -544,6 +589,18 @@ export const ChatPanel = ({
 
   const runtime = useLocalRuntime(chatModel);
   const isConnected = Boolean(apiKey.trim());
+
+  const handleCreateFromBrief = (brief: DetailedTripBrief) => {
+    activeAbortControllerRef.current?.abort();
+    currentBrochureDataRef.current = null;
+    onStartNewBrochure();
+    runtime.thread.reset();
+    runtime.thread.append({
+      role: "user",
+      content: [{ type: "text", text: formatDetailedTripBrief(brief) }],
+    });
+    setBriefOpened(false);
+  };
 
   // Track viewport scroll state to conditionally render ScrollToBottom button
   const [canScrollDown, setCanScrollDown] = useState(false);
@@ -788,6 +845,40 @@ export const ChatPanel = ({
               flexShrink: 0,
             }}
           >
+            <ThreadPrimitive.If running={false}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 8,
+                  padding: "0 2px 8px",
+                }}
+              >
+                <Text size="xs" c="#64748b" style={{ minWidth: 0 }}>
+                  Building a tailored trip?
+                </Text>
+                <Button
+                  size="xs"
+                  variant="light"
+                  color="dark"
+                  leftSection={<ClipboardList size={14} />}
+                  disabled={!isConnected || !selectedModel}
+                  title={
+                    !isConnected
+                      ? "Configure a Gemini API key first"
+                      : !selectedModel
+                        ? "Select a Gemini model first"
+                        : undefined
+                  }
+                  onClick={() => setBriefOpened(true)}
+                  styles={{ root: { flexShrink: 0 } }}
+                >
+                  Detailed trip brief
+                </Button>
+              </div>
+            </ThreadPrimitive.If>
+
             <div
               style={{
                 background: "#ffffff",
@@ -1029,6 +1120,13 @@ export const ChatPanel = ({
           </ComposerPrimitive.Root>
         </ThreadPrimitive.Root>
       </AssistantRuntimeProvider>
+
+      <DetailedTripBriefModal
+        opened={briefOpened}
+        replacingExistingBrochure={Boolean(currentBrochureData)}
+        onClose={() => setBriefOpened(false)}
+        onCreate={handleCreateFromBrief}
+      />
 
       {/* Settings Modal (API Key + Connection Test) */}
       <Modal

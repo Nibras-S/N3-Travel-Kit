@@ -93,6 +93,11 @@ const BrochureCreator = () => {
     });
   };
 
+  const handleStartNewBrochure = () => {
+    setBrochureData(null);
+    setImages({});
+  };
+
   return (
     <Layout
       title="Tour Brochure Creator"
@@ -153,6 +158,7 @@ const BrochureCreator = () => {
           <ChatPanel
             currentBrochureData={brochureData}
             onBrochureGenerated={setBrochureData}
+            onStartNewBrochure={handleStartNewBrochure}
           />
         </Box>
 
