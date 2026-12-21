@@ -23,6 +23,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { useSpeechTranscription, VoiceInputButton } from "./VoiceInputButton";
 import countryDataRaw from "../data/countries.json?raw";
 
 interface CountryRecord {
@@ -82,6 +83,20 @@ const validIntegerRange = (value: string, minimum: number, maximum = Number.MAX_
 };
 
 const daysValidValue = (value: string) => validIntegerRange(value, 2, 30);
+const appendTranscript = (current: string, transcript: string) =>
+  current.trim() ? `${current.trim()} ${transcript}` : transcript;
+
+type VoiceBriefField =
+  | "packageName"
+  | "startingPoint"
+  | "childrenAges"
+  | "travelerProfile"
+  | "tripPurpose"
+  | "hotelPreference"
+  | "transportation"
+  | "budget"
+  | "interests"
+  | "specialRequirements";
 
 const createEmptyBrief = (): DetailedTripBrief => ({
   packageName: "",
@@ -121,8 +136,25 @@ export const DetailedTripBriefModal = ({
   const [brief, setBrief] = useState<DetailedTripBrief>(createEmptyBrief);
   const [destinationDrafts, setDestinationDrafts] = useState<Record<string, string>>({});
   const [showErrors, setShowErrors] = useState(false);
+  const speech = useSpeechTranscription();
   const set = (field: keyof Omit<DetailedTripBrief, "destinationGroups">, value: string) =>
     setBrief((current) => ({ ...current, [field]: value }));
+  const voiceButton = (fieldId: string, label: string, onTranscript: (text: string) => void) => (
+    <VoiceInputButton
+      label={label}
+      listening={speech.activeField === fieldId}
+      supported={speech.supported}
+      error={speech.error?.fieldId === fieldId ? speech.error.message : undefined}
+      onClick={() => speech.toggle(fieldId, onTranscript)}
+    />
+  );
+  const briefVoiceButton = (field: VoiceBriefField, label: string) =>
+    voiceButton(field, label, (transcript) => {
+      setBrief((current) => ({
+        ...current,
+        [field]: appendTranscript(current[field], transcript),
+      }));
+    });
 
   const routeCoverageValid = brief.tripType === "single-country"
     ? brief.destinationGroups.length === 1
@@ -285,6 +317,9 @@ export const DetailedTripBriefModal = ({
             Add the details you know. The assistant will use them to shape a
             tailored tour itinerary and brochure.
           </Text>
+          <Text size="xs" c="dimmed" lh={1.5}>
+            Voice input uses your browser language and may send audio to its speech service for transcription.
+          </Text>
 
           {replacingExistingBrochure && (
             <Alert icon={<Info size={16} />} color="blue" variant="light">
@@ -303,6 +338,9 @@ export const DetailedTripBriefModal = ({
                 placeholder="e.g. Kerala Backwaters & Hills"
                 value={brief.packageName}
                 onChange={(event) => set("packageName", event.currentTarget.value)}
+                rightSection={briefVoiceButton("packageName", "package title")}
+                rightSectionWidth={34}
+                rightSectionPointerEvents="all"
               />
               <Select
                 label="Starting country"
@@ -326,6 +364,9 @@ export const DetailedTripBriefModal = ({
                 required
                 withAsterisk
                 error={showErrors && !brief.startingPoint.trim() ? "Enter a starting city or region" : undefined}
+                rightSection={briefVoiceButton("startingPoint", "starting city or region")}
+                rightSectionWidth={34}
+                rightSectionPointerEvents="all"
               />
               <TextInput
                 label="Preferred start date"
@@ -504,18 +545,27 @@ export const DetailedTripBriefModal = ({
                       }}
                       onBlur={() => commitDestinationDraft(group)}
                       rightSection={
-                        <Button
-                          type="button"
-                          size="compact-xs"
-                          variant="subtle"
-                          disabled={!(destinationDrafts[group.id] || "").trim()}
-                          onMouseDown={(event) => event.preventDefault()}
-                          onClick={() => commitDestinationDraft(group)}
-                        >
-                          Add
-                        </Button>
+                        <Group gap={2} wrap="nowrap">
+                          {voiceButton(`route-${group.id}`, "destination stops", (transcript) => {
+                            setDestinationDrafts((current) => ({
+                              ...current,
+                              [group.id]: appendTranscript(current[group.id] || "", transcript),
+                            }));
+                          })}
+                          <Button
+                            type="button"
+                            size="compact-xs"
+                            variant="subtle"
+                            disabled={!(destinationDrafts[group.id] || "").trim()}
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={() => commitDestinationDraft(group)}
+                          >
+                            Add
+                          </Button>
+                        </Group>
                       }
-                      rightSectionWidth={48}
+                      rightSectionWidth={82}
+                      rightSectionPointerEvents="all"
                       error={showErrors && !group.destinations.length ? "Add at least one stop" : undefined}
                     />
 
@@ -607,30 +657,45 @@ export const DetailedTripBriefModal = ({
                 placeholder="e.g. 5 and 9"
                 value={brief.childrenAges}
                 onChange={(event) => set("childrenAges", event.currentTarget.value)}
+                rightSection={briefVoiceButton("childrenAges", "children's ages")}
+                rightSectionWidth={34}
+                rightSectionPointerEvents="all"
               />
               <TextInput
                 label="Traveler profile / style"
                 placeholder="Family, couple, honeymoon, group..."
                 value={brief.travelerProfile}
                 onChange={(event) => set("travelerProfile", event.currentTarget.value)}
+                rightSection={briefVoiceButton("travelerProfile", "traveler profile")}
+                rightSectionWidth={34}
+                rightSectionPointerEvents="all"
               />
               <TextInput
                 label="Trip purpose"
                 placeholder="Celebration, culture, nature, relaxation..."
                 value={brief.tripPurpose}
                 onChange={(event) => set("tripPurpose", event.currentTarget.value)}
+                rightSection={briefVoiceButton("tripPurpose", "trip purpose")}
+                rightSectionWidth={34}
+                rightSectionPointerEvents="all"
               />
               <TextInput
                 label="Preferred hotel / stay"
                 placeholder="3-star, boutique, resort, flexible..."
                 value={brief.hotelPreference}
                 onChange={(event) => set("hotelPreference", event.currentTarget.value)}
+                rightSection={briefVoiceButton("hotelPreference", "hotel preference")}
+                rightSectionWidth={34}
+                rightSectionPointerEvents="all"
               />
               <TextInput
                 label="Transportation preference"
                 placeholder="Private car, shared coach, rail..."
                 value={brief.transportation}
                 onChange={(event) => set("transportation", event.currentTarget.value)}
+                rightSection={briefVoiceButton("transportation", "transportation preference")}
+                rightSectionWidth={34}
+                rightSectionPointerEvents="all"
               />
               <TextInput
                 label="Planning budget (private)"
@@ -638,9 +703,17 @@ export const DetailedTripBriefModal = ({
                 placeholder="Optional range and currency"
                 value={brief.budget}
                 onChange={(event) => set("budget", event.currentTarget.value)}
+                rightSection={briefVoiceButton("budget", "planning budget")}
+                rightSectionWidth={34}
+                rightSectionPointerEvents="all"
               />
               <Textarea
-                label="Interests and must-see experiences"
+                label={(
+                  <Group component="span" justify="space-between" gap="xs" w="100%">
+                    <span>Interests and must-see experiences</span>
+                    {briefVoiceButton("interests", "interests and must-see experiences")}
+                  </Group>
+                )}
                 placeholder="Food, heritage, beaches, wildlife..."
                 minRows={2}
                 autosize
@@ -648,7 +721,12 @@ export const DetailedTripBriefModal = ({
                 onChange={(event) => set("interests", event.currentTarget.value)}
               />
               <Textarea
-                label="Special requirements"
+                label={(
+                  <Group component="span" justify="space-between" gap="xs" w="100%">
+                    <span>Special requirements</span>
+                    {briefVoiceButton("specialRequirements", "special requirements")}
+                  </Group>
+                )}
                 description="Pace, accessibility, dietary needs, or other notes"
                 minRows={2}
                 autosize
