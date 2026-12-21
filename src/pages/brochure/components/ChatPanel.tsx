@@ -57,10 +57,15 @@ interface ChatPanelProps {
 }
 
 const formatDetailedTripBrief = (brief: DetailedTripBrief) => {
+  const destinationRoute = brief.destinationGroups
+    .map((group, index) => `${index + 1}. ${group.countryName} (${group.countryCode}): ${group.destinations.join(" → ")}`)
+    .join("\n");
   const details = [
     ["Package title", brief.packageName],
+    ["Trip type", brief.tripType === "single-country" ? "Single-country" : "Multi-country"],
+    ["Starting country", `${brief.startingCountryName} (${brief.startingCountryCode})`],
     ["Starting city / region", brief.startingPoint],
-    ["Destination route", brief.destinations],
+    ["Destination countries and stops in travel order", destinationRoute],
     ["Preferred start date", brief.startDate],
     [
       "Trip length",
@@ -89,7 +94,7 @@ const formatDetailedTripBrief = (brief: DetailedTripBrief) => {
       .filter(([, value]) => value.trim())
       .map(([label, value]) => `${label}: ${value}`),
     "",
-    "Use the profile, purpose, preferences, interests, and special requirements to shape a coherent itinerary and relevant brochure content. Treat the budget, party details, and special requirements as private planning context: do not expose personal details, exact traveler counts, children's ages, or budget in public brochure copy unless I explicitly ask. Do not claim confirmed availability or pricing. If an optional detail is missing, make a conservative assumption and keep it general.",
+    "Use the profile, purpose, preferences, interests, and special requirements to shape a coherent itinerary and relevant brochure content. Preserve the order of destination countries and stops. For a single-country trip, keep the route in the starting country. For a multi-country trip, include at least one country beyond the starting country. Treat the budget, party details, and special requirements as private planning context: do not expose personal details, exact traveler counts, children's ages, or budget in public brochure copy unless I explicitly ask. Do not claim confirmed availability or pricing. If an optional detail is missing, make a conservative assumption and keep it general.",
   ].join("\n");
 };
 
